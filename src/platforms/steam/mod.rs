@@ -762,6 +762,36 @@ mod tests {
         }
     }
 
+    // Packed by zstd 1.5.7 (the library version earlier releases shipped), so upgrades keep reading
+    // account files already on disk.
+    #[test]
+    fn unpack_reads_storage_written_by_earlier_zstd() {
+        let packed = base64::engine::general_purpose::STANDARD
+            .decode(concat!(
+                "aGFuYWdyYW0tc3RlYW0tcGFjazp2MQAotS/9YJAAvQQAIkkgICCv6oyibNV8t1n9JOrgim6+/PWCEsxl",
+                "423CK4ABgFsBl2t3b67YPPPmcVFiNM539ygthvJyhAD7bKGfhcFxTQIakZoBSY9ARFXTVmWdHOWZDzqK",
+                "nAlBkXV2mCqnceulEhBle4hbuXtlCrmtyPRJ+swbprZqEnJ3vt606rQYhO+WBwBEQBMQgJJuXLKBHUrV",
+                "3mk28Q==",
+            ))
+            .expect("fixture should be valid base64");
+        let expected = format!(
+            concat!(
+                r#"{{"account_name":"fixture-account","shared_secret":"zvIayp3JPvtvX/QGHqsqKBk/44s=","#,
+                r#""identity_secret":"GQP46b73Ws7gr8GmZFR0sDuau5c=","#,
+                r#""device_id":"android:00000000-0000-0000-0000-000000000000","notes":"{}"}}"#,
+            ),
+            "x".repeat(200)
+        );
+
+        let unpacked = unpack_managed_storage_bytes(&packed).expect("old pack should decode");
+        assert_eq!(unpacked, expected.as_bytes());
+        let repacked = pack_managed_storage_bytes(&unpacked).expect("payload should pack");
+        assert_eq!(
+            unpack_managed_storage_bytes(&repacked).expect("new pack should decode"),
+            unpacked
+        );
+    }
+
     #[test]
     fn generate_guard_code_matches_reference_sample() {
         let code = generate_guard_code("zvIayp3JPvtvX/QGHqsqKBk/44s=", 1_616_374_841)
