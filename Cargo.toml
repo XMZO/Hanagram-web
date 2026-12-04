@@ -84,3 +84,7 @@ libc = "0.2"
 
 [patch."https://github.com/Lonami/grammers"]
 grammers-mtsender = { path = "vendor/grammers-mtsender-webk" }
+
+# libsql 0.9.30 with the double-close fix from libsql 0.10; see vendor/libsql/VENDORED.md.
+[patch.crates-io]
+libsql = { path = "vendor/libsql" }
